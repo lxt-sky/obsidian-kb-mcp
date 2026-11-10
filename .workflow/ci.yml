@@ -23,7 +23,8 @@ stages:
     pythonVersion: "3.10"
     commands:
       - 'python -m pip install --upgrade pip'
-      - 'pip install -r requirements-dev.txt'
+      # 直连 PyPI 在国内 runner 上常超时，失败则回退清华镜像
+      - 'python -m pip install -r requirements-dev.txt || python -m pip install -r requirements-dev.txt -i https://pypi.tuna.tsinghua.edu.cn/simple'
       - 'bash scripts/ci_test.sh'
     strategy:
       retry: "0"
