@@ -9,9 +9,11 @@
 from __future__ import annotations
 
 import json
+import queue
 import re
 import subprocess
 import sys
+import threading
 
 import pytest
 
@@ -109,56 +111,86 @@ def test_http_readonly_server_probe():
 # 4. stdio 回归测试（核心）：无参数启动仍是 stdio，16 个工具、写工具在
 # ---------------------------------------------------------------------------
 def test_stdio_default_regression():
-    payload = "".join(
-        json.dumps(message) + "\n"
-        for message in (
-            {
-                "jsonrpc": "2.0",
-                "id": 1,
-                "method": "initialize",
-                "params": {
-                    "protocolVersion": PROTOCOL_VERSION,
-                    "capabilities": {},
-                    "clientInfo": {"name": "probe", "version": "0"},
-                },
-            },
-            {"jsonrpc": "2.0", "method": "notifications/initialized"},
-            {"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}},
-        )
-    )
+    """无参数启动 = 纯 stdio：16 个工具、写工具在。
 
+    注意：必须「逐条写、逐条读」，不能用 ``subprocess.run(input=payload)`` 一次性喂完再看输出。
+    新版 mcp 1.x 在 stdin 到达 EOF 后可能立刻取消尚未处理的请求，tools/list 拿不到响应——
+    那是测试写法造成的假失败，不是 server 行为回归（2026-11 在 mcp 1.30 上复现并修正写法）。
+    """
     # 无参数 = 默认 stdio；stdin 关闭后 server 应自行退出
-    proc = subprocess.run(
+    proc = subprocess.Popen(
         [sys.executable, str(probe_util.SERVER_PATH)],
-        input=payload,
-        capture_output=True,
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
         text=True,
         encoding="utf-8",
         errors="replace",
-        timeout=90,
+        bufsize=1,
         cwd=str(probe_util.KB_DIR),
     )
+    assert proc.stdout is not None and proc.stdin is not None and proc.stderr is not None
 
-    assert proc.returncode == 0, (
-        f"stdio server 退出码 {proc.returncode}\nstderr:\n{proc.stderr}"
-    )
-    assert "Traceback" not in proc.stderr, f"stdio server stderr 出现异常:\n{proc.stderr}"
+    # stdout 用后台线程收集：主线程按需 recv，避免在 readline 上无限阻塞
+    lines: "queue.Queue[str]" = queue.Queue()
 
-    messages: list[dict] = []
-    for line in proc.stdout.splitlines():
-        line = line.strip()
-        if line:  # stdio 上每行都应是一条 JSON-RPC 消息
-            messages.append(json.loads(line))
+    def _reader() -> None:
+        for raw_line in proc.stdout:
+            line = raw_line.strip()
+            if line:  # stdio 上每行都应是一条 JSON-RPC 消息
+                lines.put(line)
 
-    init = probe_util.find_message(messages, 1)
-    assert init is not None, f"stdio 未返回 initialize 响应: stdout={proc.stdout!r}"
-    assert init["result"]["serverInfo"]["name"] == "obsidian-kb"
+    threading.Thread(target=_reader, daemon=True).start()
 
-    listing = probe_util.find_message(messages, 2)
-    assert listing is not None, f"stdio 未返回 tools/list 响应: stdout={proc.stdout!r}"
-    names = [tool["name"] for tool in listing["result"]["tools"]]
-    assert len(names) == 16, f"默认 stdio 应有 16 个工具，实际 {len(names)}: {names}"
-    assert "delete_note" in names, "默认 stdio 下写工具不应被摘除"
+    def send(message: dict) -> None:
+        proc.stdin.write(json.dumps(message) + "\n")
+        proc.stdin.flush()
+
+    def recv(timeout: float = 60.0) -> dict:
+        try:
+            return json.loads(lines.get(timeout=timeout))
+        except queue.Empty:
+            raise AssertionError(
+                f"等待 stdio 响应超时（{timeout}s）\nstderr:\n{proc.stderr.read()}"
+            ) from None
+
+    try:
+        send({
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "initialize",
+            "params": {
+                "protocolVersion": PROTOCOL_VERSION,
+                "capabilities": {},
+                "clientInfo": {"name": "probe", "version": "0"},
+            },
+        })
+        init = recv()
+        assert init.get("id") == 1, f"initialize 响应 id 异常: {init!r}"
+        assert "result" in init, f"stdio initialize 返回错误: {init!r}"
+        assert init["result"]["serverInfo"]["name"] == "obsidian-kb"
+
+        send({"jsonrpc": "2.0", "method": "notifications/initialized"})
+        send({"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}})
+
+        listing = recv()
+        assert listing.get("id") == 2, f"tools/list 响应 id 异常: {listing!r}"
+        assert "result" in listing, f"stdio tools/list 返回错误: {listing!r}"
+        names = [tool["name"] for tool in listing["result"]["tools"]]
+        assert len(names) == 16, f"默认 stdio 应有 16 个工具，实际 {len(names)}: {names}"
+        assert "delete_note" in names, "默认 stdio 下写工具不应被摘除"
+    finally:
+        if proc.stdin and not proc.stdin.closed:
+            proc.stdin.close()
+        try:
+            returncode: int | str = proc.wait(timeout=30)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            returncode = "timeout"
+        stderr_text = proc.stderr.read()
+
+    assert returncode == 0, f"stdio server 退出码 {returncode}\nstderr:\n{stderr_text}"
+    assert "Traceback" not in stderr_text, f"stdio server stderr 出现异常:\n{stderr_text}"
 
 
 # ---------------------------------------------------------------------------

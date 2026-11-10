@@ -1,0 +1,30 @@
+version: "1.0"
+name: py-ci
+displayName: Python 测试（主干推送）
+# Gitee Go 流水线：push 到 master 即跑 tests/（只读白名单 + HTTP 传输 + stdio 回归）。
+# 注意：commands 一律用单引号包成 YAML 标量 —— 裸标量里出现 ": " 会被解析成映射，
+#       Gitee Go 会在解析期报 `ObjectNode method asString() cannot coerce ... to String`。
+# 本地等价入口：bash scripts/ci_test.sh（同一套临时 vault 逻辑，不用改命令）。
+triggers:
+  trigger: auto
+  push:
+    branches:
+      precise:
+        - master
+stages:
+- name: test
+  displayName: 测试
+  strategy: fast
+  trigger: auto
+  steps:
+  - step: build@python
+    name: pytest
+    displayName: 安装依赖 + 跑 tests/
+    pythonVersion: "3.10"
+    commands:
+      - 'python -m pip install --upgrade pip'
+      - 'pip install -r requirements-dev.txt'
+      - 'bash scripts/ci_test.sh'
+    strategy:
+      retry: "0"
+      resource: { cpu: "2", memory: "4" }

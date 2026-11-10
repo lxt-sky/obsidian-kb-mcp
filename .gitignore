@@ -11,6 +11,11 @@ venv/
 # ---- 临时验证脚本（以下划线开头的一次性脚本）----
 _*.py
 
+# ---- 本地 CI 调试产物（scripts/ci_test.sh 造出来的临时 vault / venv）----
+.ci-vault/
+.ci-venv/
+.pytest_cache/
+
 # ---- 系统/编辑器 ----
 .DS_Store
 Thumbs.db

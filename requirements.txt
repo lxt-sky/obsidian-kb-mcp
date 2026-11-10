@@ -1,6 +1,7 @@
 # Obsidian 知识库 MCP Server —— 运行依赖
 # 安装：pip install -r requirements.txt
 
-mcp>=1.2.0          # MCP 协议 SDK（FastMCP stdio server）
+mcp>=1.2.0,<2       # MCP 协议 SDK（FastMCP stdio server）。⚠️ 必须 <2：2.x 把
+                    # FastMCP 改名为 MCPServer、模块路径与传输 API 均变更，本仓库仍用 1.x API
 pyyaml>=6.0         # frontmatter YAML 解析
 websocket-client>=1.6.0  # CDP 连接（执行 Dataview 用；未装时自动降级，不影响其他工具）

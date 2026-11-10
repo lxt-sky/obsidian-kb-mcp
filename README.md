@@ -88,14 +88,21 @@ python server.py --transport sse                                  # 旧版 SSE�
 
 ## 测试
 
+一条命令跑完全部测试（自动准备依赖与临时 vault，CI 与本地同一入口）：
+
 ```bash
-pip install pytest
-cd tests && pytest -q
+pip install -r requirements-dev.txt
+bash scripts/ci_test.sh
 ```
 
 - `test_readonly_whitelist.py`：验证 `--readonly` 确实移除了全部写工具、只保留读工具。
-- `test_transport_http.py`：拉起真实 HTTP 传输子进程，校验 `/mcp` 端点与请求校验失败路径。
+- `test_transport_http.py`：拉起真实 HTTP 传输子进程，校验 `/mcp` 端点与请求校验失败路径；另有 stdio 回归（逐条读写，确认无参数启动仍是 16 工具）。
 - `probe_util.py`：共用探针（异步工具调用、进程探活、端口探测）。
+
+测试不需要真实知识库：未设置 `OBSIDIAN_VAULT_PATH` 时 `scripts/ci_test.sh` 会 `mktemp -d`
+造一个最小 vault（含 frontmatter 笔记与双链）。想跑真实数据就自行导出该变量。
+
+推送 `master` 会触发 Gitee Go 流水线 `.workflow/ci.yml`，执行同一套命令。
 
 ## 设计取舍
 
