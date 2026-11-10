@@ -26,7 +26,23 @@ fi
 unset PYTHONPATH
 export PYTHONNOUSERSITE=1
 
+# CI 上用 `pip install --target .ci-deps` 装依赖（见 .workflow/ci.yml），
+# 这里把该目录放到 sys.path 最前面；本地不设这个变量就用解释器已装好的包。
+if [ -n "${CI_DEPS_DIR:-}" ]; then
+  if [ -d "$CI_DEPS_DIR" ]; then
+    export PYTHONPATH="$CI_DEPS_DIR"
+    echo "[ci] 依赖目录: $CI_DEPS_DIR"
+  else
+    echo "[ci] 警告: CI_DEPS_DIR=$CI_DEPS_DIR 不存在，改用解释器已装的依赖" >&2
+  fi
+fi
+
 echo "[ci] python: $("$PYTHON" -V 2>&1) ($PYTHON)"
+
+if ! "$PYTHON" -c 'import pytest' >/dev/null 2>&1; then
+  echo "[ci] 当前解释器缺少 pytest，请先安装开发依赖: pip install -r requirements-dev.txt" >&2
+  exit 1
+fi
 
 # 运行依赖要求 Python >= 3.10（mcp SDK 的 requires-python 即 >=3.10）
 "$PYTHON" - <<'PY'

@@ -14,7 +14,11 @@ _*.py
 # ---- 本地 CI 调试产物（scripts/ci_test.sh 造出来的临时 vault / venv）----
 .ci-vault/
 .ci-venv/
+.ci-sim/
 .pytest_cache/
+
+# ---- Gitee Go 上 `pip install --target .ci-deps` 的依赖目录 ----
+.ci-deps/
 
 # ---- 系统/编辑器 ----
 .DS_Store

@@ -22,14 +22,14 @@ stages:
     displayName: 安装依赖 + 跑 tests/
     pythonVersion: "3.10"
     commands:
-      # 用独立 venv：Gitee Go 的 runner 预装了 pytest-html 等工具包，直接复用系统
-      # 解释器容易被其旧依赖污染（实测 PYTHONPATH 里的旧 typing_extensions 缺
-      # sentinel，导致 mcp 依赖 anyio 在收集阶段 ImportError）。venv + 脚本内 unset
-      # PYTHONPATH 双重隔离；若镜像不支持 venv 则自动回退系统解释器。
-      - 'python -m venv .venv || python3 -m venv .venv || true'
-      # 直连 PyPI 在国内 runner 上常超时，失败则回退清华镜像
-      - 'PY=.venv/bin/python; [ -x "$PY" ] || PY=python; echo "[ci] 安装依赖到 $PY"; $PY -m pip install -r requirements-dev.txt || $PY -m pip install -r requirements-dev.txt -i https://pypi.tuna.tsinghua.edu.cn/simple'
-      - 'PY=.venv/bin/python; [ -x "$PY" ] || PY=python; PYTHON="$PY" bash scripts/ci_test.sh'
+      # 不建 venv：Gitee Go 的 python 镜像可能没装 ensurepip（缺 python3.10-venv），
+      # `python -m venv` 造出来的 .venv 里没有 pip，装依赖会静默失败，测试阶段就报
+      # `No module named pytest`。改用系统 pip 把依赖装进仓库内 .ci-deps，再由
+      # scripts/ci_test.sh 把它放到 sys.path 最前面；同时脚本内 unset runner 注入的
+      # PYTHONPATH（其中旧 typing_extensions 缺 sentinel，会让 anyio 收集期 ImportError）。
+      # 直连 PyPI 在国内 runner 上常超时，失败则清空重装、回退清华镜像。
+      - 'PY=python; command -v "$PY" >/dev/null 2>&1 || PY=python3; echo "[ci] 安装依赖到 .ci-deps（$PY）"; rm -rf .ci-deps; "$PY" -m pip install --disable-pip-version-check --ignore-installed --target .ci-deps -r requirements-dev.txt || { echo "[ci] 直连 PyPI 失败，改用清华镜像"; rm -rf .ci-deps; "$PY" -m pip install --disable-pip-version-check --ignore-installed --target .ci-deps -r requirements-dev.txt -i https://pypi.tuna.tsinghua.edu.cn/simple; }'
+      - 'CI_DEPS_DIR="$PWD/.ci-deps" bash scripts/ci_test.sh'
     strategy:
       retry: "0"
       resource: { cpu: "2", memory: "4" }

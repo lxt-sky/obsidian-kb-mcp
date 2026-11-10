@@ -39,6 +39,16 @@ bash scripts/ci_test.sh -k stdio   # 参数直接透传给 pytest
 
 推送 `master` 会触发 Gitee Go 流水线 [`.workflow/ci.yml`](.workflow/ci.yml)，执行同一套命令。
 
+> CI 上依赖不装进解释器，而是 `pip install --target .ci-deps`，再由脚本把该目录放到 `sys.path`
+> 最前面（Gitee Go 的 python 镜像可能没装 ensurepip，`python -m venv` 造出来的 venv 里没有 pip）。
+> 想本地复现这套方式：
+>
+> ```bash
+> pip install -i https://pypi.tuna.tsinghua.edu.cn/simple --ignore-installed \
+>   --target .ci-deps -r requirements-dev.txt
+> CI_DEPS_DIR="$PWD/.ci-deps" bash scripts/ci_test.sh
+> ```
+
 ## 不可破坏的契约
 
 以下行为都有测试保护，改掉会让 CI 变红——如果你确实要改，请连测试与文档一起改，并在 PR 里说明理由：
