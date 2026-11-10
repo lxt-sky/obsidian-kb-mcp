@@ -1,0 +1,33 @@
+{
+  "_comment": "配置模板。复制为 config.json 后填写你本机的实际值。config.json 含本机路径/密钥，已被 .gitignore 排除，不会随发布提交。",
+  "vault_path": "C:\\path\\to\\your\\Obsidian-vault",
+  "rest_api": {
+    "_hint": "REST 用于读取 Obsidian 运行时实时数据。需安装 obsidian-local-rest-api 插件并在下方填 api_key。留空则仅用文件系统模式（依然可用）。",
+    "enabled": true,
+    "base_url": "http://127.0.0.1:27123",
+    "secure_base_url": "https://127.0.0.1:27124",
+    "api_key": "",
+    "timeout_seconds": 5
+  },
+  "cdp": {
+    "_hint": "CDP 用于在 Obsidian 内真实执行 Dataview DQL/DataviewJS。需 Obsidian 以 --remote-debugging-port=9222 启动。也可用环境变量 OBSIDIAN_CDP_ENABLED / OBSIDIAN_CDP_PORT 覆盖。未就绪时自动降级。",
+    "enabled": false,
+    "host": "127.0.0.1",
+    "port": 9222
+  },
+  "search": {
+    "default_limit": 20,
+    "max_content_preview_chars": 300,
+    "fuzzy_score_threshold": -10000
+  },
+  "read": {
+    "default_max_chars": 8000,
+    "max_chars_hard_limit": 30000
+  },
+  "rules": {
+    "_hint": "笔记规范校验。spec_path 指向包内自带的规范定义（相对路径，随包发布）。create/update 写入时宽松模式：不合规照常写入但返回 warnings。",
+    "enabled": true,
+    "spec_path": "rules/frontmatter-spec.yaml",
+    "audit_violator_limit": 50
+  }
+}

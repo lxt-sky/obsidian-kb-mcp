@@ -1,0 +1,122 @@
+# Obsidian Frontmatter 字段规范
+# 本规范定义了知识库中所有笔记的 YAML frontmatter 字段标准。
+# 使用模板时，请按照本规范填写字段值。
+
+# ============================================================
+# 字段定义
+# ============================================================
+
+type:
+  description: "笔记类型，决定笔记在知识库中的角色"
+  required: true
+  allowed_values:
+    - concept       # 概念笔记：解释一个概念或术语
+    - principle     # 原理笔记：阐述一个原理或机制
+    - practice      # 实践笔记：记录实际操作或案例
+    - faq           # 问答笔记：常见问题与解答
+    - moc           # 知识地图：模块索引与导航页
+    - index         # 索引页：知识库主页或分类索引
+    - project       # 项目笔记：PARA 中的项目
+    - area          # 领域笔记：PARA 中的领域
+    - resource      # 资源笔记：参考材料
+    - incubation    # 孵化笔记：未成熟的原始素材
+    - daily         # 日记：每日记录
+  example: "concept"
+
+tags:
+  description: "笔记标签，用于分类和检索。第一个标签为领域标签，其余为细粒度标签"
+  required: true
+  format: "YAML 列表"
+  naming_convention:
+    - 领域标签：不使用前缀，如 `frontend`, `devops`
+    - 系统标签：使用下划线前缀，如 `_知识库`, `_孵化`
+    - 状态标签：使用中划线前缀，如 `-进行中`, `-已完成`
+  example: "[frontend, react, hooks, _知识库]"
+
+created:
+  description: "笔记创建日期"
+  required: true
+  format: "YYYY-MM-DD"
+  example: "2025-01-15"
+
+updated:
+  description: "笔记最后更新日期"
+  required: true
+  format: "YYYY-MM-DD"
+  example: "2025-06-01"
+  auto_update: "建议使用 Templater 或 Linter 插件自动更新"
+
+links:
+  description: "关联的上级 MOC 或索引页，用于构建知识层级"
+  required: false
+  format: "YAML 字符串，使用 Obsidian wikilink 语法"
+  example: "\"[[前端开发-MOC]]\""
+
+status:
+  description: "笔记当前状态"
+  required: false
+  default: "draft"
+  allowed_values:
+    - draft         # 草稿：初始创建，内容不完整
+    - active        # 活跃：内容基本完整，持续更新
+    - review        # 审阅中：等待复核
+    - refined       # 精炼：经过多轮迭代，质量较高
+    - archived      # 归档：不再活跃维护
+    - raw           # 原始：孵化区未处理素材
+  example: "active"
+
+maturity:
+  description: "内容成熟度，反映笔记的完善程度"
+  required: false
+  allowed_values:
+    - seed          # 种子：仅有标题或一句话
+    - sprout        # 发芽：有基本框架
+    - growing       # 成长中：内容逐步丰富
+    - mature        # 成熟：内容完整且有实践验证
+    - evergreen     # 常青：经过多次迭代和验证
+  example: "growing"
+
+priority:
+  description: "笔记优先级，用于决定处理顺序"
+  required: false
+  allowed_values:
+    - critical      # 关键：立即处理
+    - high          # 高：近期处理
+    - medium        # 中：计划处理
+    - low           # 低：有空时处理
+    - someday       # 将来：暂不处理
+  example: "medium"
+
+aliases:
+  description: "笔记别名，用于多个名称指向同一笔记"
+  required: false
+  format: "YAML 列表"
+  example: "[JS, JavaScript]"
+
+# ============================================================
+# 使用说明
+# ============================================================
+
+# 1. 必填字段：type, tags, created, updated
+# 2. 建议所有正式笔记填写 status 和 maturity
+# 3. 孵化区笔记使用 type: incubation，status: raw
+# 4. MOC 页面使用 type: moc，status: active
+# 5. tags 第一个值应为领域标签，系统标签使用 _ 前缀
+# 6. updated 字段建议配置自动更新插件
+
+# ============================================================
+# 示例
+# ============================================================
+
+# 完整示例：
+# ---
+# type: concept
+# tags: [frontend, react, hooks, _知识库]
+# created: 2025-01-15
+# updated: 2025-06-01
+# links: "[[React-MOC]]"
+# status: refined
+# maturity: mature
+# priority: high
+# aliases: [React Hooks]
+# ---
