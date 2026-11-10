@@ -15,6 +15,19 @@ cd "$(dirname "$0")/.."
 
 PYTHON="${PYTHON:-python}"
 
+# Gitee Go 的 build@python 步骤会把自带的 pytest-html 工具目录注入 PYTHONPATH，
+# 那里面的 typing_extensions 是旧版（没有 sentinel），而 anyio / pydantic（mcp 的依赖）
+# 会 `from typing_extensions import sentinel` ⇒ 收集阶段直接 ImportError:
+#   cannot import name 'sentinel' from 'typing_extensions'
+# 测试只能依赖当前解释器已装好的包，所以这里清掉外部注入的路径与用户 site。
+if [ -n "${PYTHONPATH:-}" ]; then
+  echo "[ci] 忽略外部 PYTHONPATH: $PYTHONPATH"
+fi
+unset PYTHONPATH
+export PYTHONNOUSERSITE=1
+
+echo "[ci] python: $("$PYTHON" -V 2>&1) ($PYTHON)"
+
 # 运行依赖要求 Python >= 3.10（mcp SDK 的 requires-python 即 >=3.10）
 "$PYTHON" - <<'PY'
 import sys

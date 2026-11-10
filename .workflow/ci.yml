@@ -22,10 +22,15 @@ stages:
     displayName: 安装依赖 + 跑 tests/
     pythonVersion: "3.10"
     commands:
-      - 'python -m pip install --upgrade pip'
+      # 用独立 venv：Gitee Go 的 runner 预装了 pytest-html 等工具包，直接复用系统
+      # 解释器容易被其旧依赖污染（实测 PYTHONPATH 里的旧 typing_extensions 缺
+      # sentinel，导致 mcp 依赖 anyio 在收集阶段 ImportError）。venv + 脚本内 unset
+      # PYTHONPATH 双重隔离。
+      - 'python -m venv .venv || python3 -m venv .venv'
       # 直连 PyPI 在国内 runner 上常超时，失败则回退清华镜像
-      - 'python -m pip install -r requirements-dev.txt || python -m pip install -r requirements-dev.txt -i https://pypi.tuna.tsinghua.edu.cn/simple'
-      - 'bash scripts/ci_test.sh'
+      - '.venv/bin/python -m pip install -q --upgrade pip'
+      - '.venv/bin/python -m pip install -r requirements-dev.txt || .venv/bin/python -m pip install -r requirements-dev.txt -i https://pypi.tuna.tsinghua.edu.cn/simple'
+      - 'PYTHON=.venv/bin/python bash scripts/ci_test.sh'
     strategy:
       retry: "0"
       resource: { cpu: "2", memory: "4" }
