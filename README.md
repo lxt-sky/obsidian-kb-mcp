@@ -2,6 +2,7 @@
 
 [![Python](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org/)
 [![MCP](https://img.shields.io/badge/protocol-MCP-4B5563)](https://modelcontextprotocol.io/)
+[![License](https://img.shields.io/badge/license-Apache--2.0-green)](LICENSE)
 
 一个把本地 Obsidian 知识库暴露给任意 MCP 客户端的 **MCP server**：让 Claude Code、Codex、Trae、DSH 等 Agent 工具直接检索、读取、写入、校验你的知识库。
 
@@ -53,6 +54,8 @@ tests/      ← 只读白名单测试、HTTP 传输测试、共用探针工具
 ## 快速开始
 
 ```bash
+git clone https://gitee.com/sanmen54/obsidian-kb-mcp.git
+cd obsidian-kb-mcp
 pip install -r requirements.txt   # mcp / pyyaml / websocket-client（后两者可选降级）
 cp config.example.json config.json # 填 vault_path；api_key 可留空（仅文件系统模式）
 python server.py                   # stdio
