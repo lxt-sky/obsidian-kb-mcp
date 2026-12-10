@@ -24,3 +24,8 @@ _*.py
 .DS_Store
 Thumbs.db
 *.log
+
+# ---- 构建产物 ----
+dist/
+build/
+*.egg-info/
