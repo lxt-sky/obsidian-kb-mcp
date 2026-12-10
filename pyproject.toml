@@ -1,0 +1,58 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "obsidian-kb-mcp"
+version = "0.1.0"
+description = "MCP server exposing a local Obsidian vault: search, read, write, metadata and frontmatter validation"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "Apache-2.0" }
+keywords = ["mcp", "obsidian", "knowledge-base", "llm", "model-context-protocol"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Text Processing :: Markup",
+]
+# 运行依赖与 requirements.txt 保持一致；mcp 必须 <2（2.x 移除了 mcp.server.fastmcp）。
+dependencies = [
+  "mcp>=1.2.0,<2",
+  "pyyaml>=6.0",
+  "websocket-client>=1.6.0",
+]
+
+[project.urls]
+Homepage = "https://gitee.com/sanmen54/obsidian-kb-mcp"
+Issues = "https://gitee.com/sanmen54/obsidian-kb-mcp/issues"
+
+[project.scripts]
+obsidian-kb-mcp = "server:main"
+
+# 仓库是扁平布局（server.py / vault.py / cdp.py 在根目录，rules/ 是数据目录），
+# 不做目录搬迁：hatchling 直接把根目录的模块和 rules/ 放进 wheel 根，
+# 装好后 vault.py 旁边的 rules/frontmatter-spec.yaml 仍能被 `Path(__file__).parent / ...` 找到。
+[tool.hatch.build.targets.wheel]
+only-include = ["server.py", "vault.py", "cdp.py", "rules"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+  "server.py",
+  "vault.py",
+  "cdp.py",
+  "rules",
+  "tests",
+  "scripts",
+  "requirements.txt",
+  "requirements-dev.txt",
+  "pytest.ini",
+  "README.md",
+  "CONTRIBUTING.md",
+  "LICENSE",
+  "config.example.json",
+  ".workflow",
+  ".gitee",
+]
