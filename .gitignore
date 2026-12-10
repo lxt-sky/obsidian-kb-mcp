@@ -23,9 +23,14 @@ _*.py
 # ---- 系统/编辑器 ----
 .DS_Store
 Thumbs.db
+.idea/
+.vscode/
+.ruff_cache/
+.mypy_cache/
 *.log
 
 # ---- 构建产物 ----
 dist/
 build/
 *.egg-info/
+*.whl

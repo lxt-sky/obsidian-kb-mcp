@@ -1,3 +1,4 @@
 # CI 与本地统一使用的文本换行
 *.sh text eol=lf
 .workflow/*.yml text eol=lf
+.github/** text eol=lf

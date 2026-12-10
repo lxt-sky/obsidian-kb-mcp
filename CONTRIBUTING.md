@@ -4,16 +4,17 @@
 
 ## 先讨论，再动手
 
-- **Bug**：直接开 Issue，附「复现步骤 + 期望行为 + 环境信息」，能贴日志/bot 输出更好。
-- **新工具、新传输、依赖变更、行为语义变化**：先开 Issue 说明场景，避免 PR 做完了发现方向不对。
+- **Bug**：用仓库的 [Bug 报告模板](.github/ISSUE_TEMPLATE/bug_report.yml) 开 Issue，附「复现步骤 + 期望行为 + 环境信息」，能贴日志更好。
+- **新工具、新传输、依赖变更、行为语义变化**：先用 [功能建议模板](.github/ISSUE_TEMPLATE/feature_request.yml) 说明场景，避免 PR 做完了发现方向不对。
 - 小修（错别字、注释、文档措辞）可以直接提 PR。
+- **安全漏洞不要开公开 Issue**，按 [SECURITY.md](SECURITY.md) 私下报告。
 
 ## 开发环境
 
 要求 **Python >= 3.10**（`mcp` SDK 的 `requires-python`）。
 
 ```bash
-git clone https://gitee.com/sanmen54/obsidian-kb-mcp.git
+git clone https://github.com/lxt-sky/obsidian-kb-mcp.git
 cd obsidian-kb-mcp
 python -m venv .venv
 source .venv/Scripts/activate      # Windows Git Bash；Linux/macOS 用 .venv/bin/activate
@@ -25,7 +26,7 @@ cp config.example.json config.json  # 填 vault_path；api_key 可留空
 国内网络装依赖建议加镜像：`pip install -r requirements-dev.txt -i https://pypi.tuna.tsinghua.edu.cn/simple`。
 
 > ⚠️ `mcp` SDK 必须留在 `<2`。mcp 2.x 把 `FastMCP` 改名为 `MCPServer`，`mcp.server.fastmcp` 这个导入路径不复存在，
-> `requirements.txt` 里的上限就是这个原因。
+> `requirements.txt` 里的上限就是这个原因；Dependabot 也已忽略 `mcp` 的 major 升级。
 
 ## 跑测试
 
@@ -37,11 +38,14 @@ bash scripts/ci_test.sh -k stdio   # 参数直接透传给 pytest
 **不需要真实知识库**：未设置 `OBSIDIAN_VAULT_PATH` 时，脚本会用 `mktemp -d` 造一个最小 vault
 （带 frontmatter 的笔记 + 一条双链），跑完即弃。想拿真实数据试，导出该变量再跑。
 
-推送 `master` 会触发 Gitee Go 流水线 [`.workflow/ci.yml`](.workflow/ci.yml)，执行同一套命令。
+CI 由 **GitHub Actions** 承担：push 到 `master` / 提 PR 时，在 Linux、Windows、macOS 上
+分别用 Python 3.10 与 3.12 跑同一套命令（[`.github/workflows/ci.yml`](.github/workflows/ci.yml)）；
+另有 build job 构建 wheel 与 sdist，并校验 wheel 内确实带 `rules/frontmatter-spec.yaml`。
 
-> CI 上依赖不装进解释器，而是 `pip install --target .ci-deps`，再由脚本把该目录放到 `sys.path`
-> 最前面（Gitee Go 的 python 镜像可能没装 ensurepip，`python -m venv` 造出来的 venv 里没有 pip）。
-> 想本地复现这套方式：
+> Gitee 镜像仓仍保留 `Gitee Go` 流水线（[`.workflow/ci.yml`](.workflow/ci.yml)）。
+> 那条流水线因为镜像里可能没有 `ensurepip`，用的是 `pip install --target .ci-deps`
+> 再由脚本把目录放到 `sys.path` 最前面；本地/ GitHub 不需要这套绕法。
+> 想复现 Gitee 的装法：
 >
 > ```bash
 > pip install -i https://pypi.tuna.tsinghua.edu.cn/simple --ignore-installed \
@@ -70,7 +74,7 @@ bash scripts/ci_test.sh -k stdio   # 参数直接透传给 pytest
 - 语法保持 Python 3.10 可跑：不要用 3.11+ 才有的写法（`Self`、`except*`、`tomllib` 等）。
 - 中文注释、类型注解优先；函数职责单一，别为了「抽象」新增层。
 - **尽量不引新依赖**；必须引时在 PR 里说明体积/维护成本，并把它做成可降级。
-- 不要提交 `config.json`、`_*.py` 临时脚本、`.ci-vault/`、`.ci-venv/`（都已在 `.gitignore` 里）。
+- 不要提交 `config.json`、`_*.py` 临时脚本、`.ci-vault/`、`.ci-venv/`、`dist/`（都已在 `.gitignore` 里）。
 
 ## 提交信息
 
@@ -81,5 +85,5 @@ bash scripts/ci_test.sh -k stdio   # 参数直接透传给 pytest
 
 1. 从 `master` 切分支（如 `feat/http-timeout`）。
 2. 本地 `bash scripts/ci_test.sh` 全绿。
-3. 提 PR 到 `master`，按模板填自检清单；关联 Issue 用 `Refs #123`。
-4. CI 变红先看流水线日志，本地复现不了就把环境信息贴到 PR 里。
+3. 提 PR 到 `master`，按 [PR 模板](.github/PULL_REQUEST_TEMPLATE.md) 填契约自检清单；关联 Issue 用 `Refs #123`。
+4. CI 变红先看 Actions 日志，本地复现不了就把环境信息贴到 PR 里。

@@ -1,5 +1,7 @@
 # obsidian-kb-mcp
 
+[![CI](https://github.com/lxt-sky/obsidian-kb-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/lxt-sky/obsidian-kb-mcp/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/lxt-sky/obsidian-kb-mcp?display_name=tag)](https://github.com/lxt-sky/obsidian-kb-mcp/releases)
 [![Python](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org/)
 [![MCP](https://img.shields.io/badge/protocol-MCP-4B5563)](https://modelcontextprotocol.io/)
 [![License](https://img.shields.io/badge/license-Apache--2.0-green)](LICENSE)
@@ -7,6 +9,8 @@
 一个把本地 Obsidian 知识库暴露给任意 MCP 客户端的 **MCP server**：让 Claude Code、Codex、Trae、DSH 等 Agent 工具直接检索、读取、写入、校验你的知识库。
 
 用官方 Python SDK（`mcp.server.fastmcp`，FastMCP）实现，**16 个工具**，支持 stdio / Streamable HTTP / SSE 三种传输，默认零端口依赖。
+
+> **English** — An MCP server that exposes a local Obsidian vault to any MCP client: 16 tools for search, read/write, metadata, backlinks, Dataview and frontmatter validation. Ships as stdio / Streamable HTTP / SSE, with a filesystem fallback that works even when Obsidian is closed. Python ≥ 3.10, Apache-2.0.
 
 ## 特性
 
@@ -17,6 +21,7 @@
 - **只读模式**：`--readonly` 由白名单移除全部写工具，并把移除结果打印出来，便于审计。
 - **密钥显式配置**：API Key 只从 `config.json` 或 `OBSIDIAN_API_KEY` 读取，代码不自动发现；`config.json` 已在 `.gitignore` 中。
 - **规范即代码**：`rules/frontmatter-spec.yaml` 描述 frontmatter 规范，`validate_note` / `audit_kb` 两个工具把它落地为可执行校验。
+- **跨平台 CI**：GitHub Actions 在 Linux / Windows / macOS 上跑同一套测试（Python 3.10 与 3.12）。
 
 ## 工具清单
 
@@ -53,15 +58,30 @@ tests/      ← 只读白名单测试、HTTP 传输测试、共用探针工具
 
 ## 快速开始
 
+### 方式一：从源码运行
+
 ```bash
-git clone https://gitee.com/sanmen54/obsidian-kb-mcp.git
+git clone https://github.com/lxt-sky/obsidian-kb-mcp.git
 cd obsidian-kb-mcp
 pip install -r requirements.txt   # mcp / pyyaml / websocket-client（后两者可选降级）
 cp config.example.json config.json # 填 vault_path；api_key 可留空（仅文件系统模式）
 python server.py                   # stdio
 ```
 
-接进 MCP 客户端（以 Claude Code 的 `.mcp.json` 为例）：
+国内网络可加镜像：`pip install -r requirements.txt -i https://pypi.tuna.tsinghua.edu.cn/simple`。
+
+### 方式二：安装 Release 里的 wheel
+
+从 [Releases](https://github.com/lxt-sky/obsidian-kb-mcp/releases) 下载 `obsidian_kb_mcp-<version>-py3-none-any.whl`：
+
+```bash
+pip install ./obsidian_kb_mcp-0.1.0-py3-none-any.whl
+obsidian-kb-mcp            # 等价于 python server.py，走 stdio
+```
+
+### 接进 MCP 客户端
+
+以 Claude Code 的 `.mcp.json` 为例：
 
 ```json
 {
@@ -96,13 +116,15 @@ bash scripts/ci_test.sh
 ```
 
 - `test_readonly_whitelist.py`：验证 `--readonly` 确实移除了全部写工具、只保留读工具。
-- `test_transport_http.py`：拉起真实 HTTP 传输子进程，校验 `/mcp` 端点与请求校验失败路径；另有 stdio 回归（逐条读写，确认无参数启动仍是 16 工具）。
+- `test_transport_http.py`：拉起真实 HTTP 传输子进程，校验 `/mcp` 端点、Host 校验与请求校验失败路径；另有 stdio 回归（逐条读写，确认无参数启动仍是 16 工具）。
 - `probe_util.py`：共用探针（异步工具调用、进程探活、端口探测）。
 
-测试不需要真实知识库：未设置 `OBSIDIAN_VAULT_PATH` 时 `scripts/ci_test.sh` 会 `mktemp -d`
+测试不需要真实知识库：未设置 `OBSIDIAN_VAULT_PATH` 时，脚本会用 `mktemp -d`
 造一个最小 vault（含 frontmatter 笔记与双链）。想跑真实数据就自行导出该变量。
 
-推送 `master` 会触发 Gitee Go 流水线 `.workflow/ci.yml`，执行同一套命令。
+CI：推送到 `master` 或提 PR 会触发 [GitHub Actions](.github/workflows/ci.yml)，
+在 Linux / Windows / macOS × Python 3.10 / 3.12 上跑同一套命令，并额外构建、
+校验 wheel 与 sdist。Gitee 镜像仓保留 `Gitee Go` 流水线（`.workflow/ci.yml`）。
 
 ## 设计取舍
 
@@ -121,6 +143,12 @@ bash scripts/ci_test.sh
 - `execute_dataview` 依赖 Obsidian 运行 + `--remote-debugging-port`，否则返回降级提示。
 - 不做内容语义索引（向量检索）；搜索是文件名/全文/元数据关键词级别。
 
+## 贡献
+
+- 开发、测试与不可破坏的契约见 [CONTRIBUTING.md](CONTRIBUTING.md)。
+- 安全问题请按 [SECURITY.md](SECURITY.md) 私下报告，不要开公开 Issue。
+- Bug / 功能建议用仓库的 Issue 模板；PR 会按模板检查契约。
+
 ## 许可
 
-Apache-2.0
+[Apache-2.0](LICENSE)

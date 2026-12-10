@@ -11,6 +11,10 @@ date: 2026-12-10
 
 # Release 方案（G7 / J4）
 
+> **2026-12-10 更新：仓库主托管已迁到 GitHub。** 本文保留为当时的 Gitee 发布预案；
+> 当前发布以 `docs/release-v0.1.0.md`、`.github/workflows/release.yml`（tag `v*` 自动构建并挂附件）
+> 为准，Gitee 仅作镜像。
+
 > **本方案未执行。** 当前仓库没有 tag、没有 Release、没有上传任何 registry；本文只给可复现的命令序列与回滚。
 > 触发条件：需要人明确授权「提交 + 打 tag + push」。凭据（Gitee token / PyPI token）由人侧持有，本会话不读取、不写入。
 

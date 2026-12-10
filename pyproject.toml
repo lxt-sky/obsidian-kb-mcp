@@ -13,9 +13,13 @@ keywords = ["mcp", "obsidian", "knowledge-base", "llm", "model-context-protocol"
 classifiers = [
   "Development Status :: 4 - Beta",
   "Intended Audience :: Developers",
+  "License :: OSI Approved :: Apache Software License",
+  "Operating System :: OS Independent",
   "Programming Language :: Python :: 3",
   "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
   "Topic :: Text Processing :: Markup",
 ]
 # 运行依赖与 requirements.txt 保持一致；mcp 必须 <2（2.x 移除了 mcp.server.fastmcp）。
@@ -26,8 +30,12 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://gitee.com/sanmen54/obsidian-kb-mcp"
-Issues = "https://gitee.com/sanmen54/obsidian-kb-mcp/issues"
+Homepage = "https://github.com/lxt-sky/obsidian-kb-mcp"
+Repository = "https://github.com/lxt-sky/obsidian-kb-mcp"
+Issues = "https://github.com/lxt-sky/obsidian-kb-mcp/issues"
+Changelog = "https://github.com/lxt-sky/obsidian-kb-mcp/releases"
+# Gitee 镜像（只读备份，Issue / PR 以 GitHub 为主）
+Mirror = "https://gitee.com/sanmen54/obsidian-kb-mcp"
 
 [project.scripts]
 obsidian-kb-mcp = "server:main"
@@ -51,8 +59,10 @@ include = [
   "pytest.ini",
   "README.md",
   "CONTRIBUTING.md",
+  "SECURITY.md",
   "LICENSE",
   "config.example.json",
+  ".github",
   ".workflow",
   ".gitee",
 ]
