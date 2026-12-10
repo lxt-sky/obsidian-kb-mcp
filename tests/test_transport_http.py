@@ -215,6 +215,11 @@ def test_transport_security_scope():
 # ---------------------------------------------------------------------------
 # 6. 真实起服 Host 头行为：LAN Host 放行、外部域名 421（LAN 接入的阻断点）
 # ---------------------------------------------------------------------------
+@pytest.mark.skipif(
+    sys.platform == "darwin",
+    reason="macOS 上绑定 0.0.0.0 后回环连接会被系统应用防火墙静默拦截（无 GUI 无法授权），"
+    "与本实现的 Host 白名单无关；该行为已由 Linux / Windows 两个平台覆盖",
+)
 def test_http_host_header_lan_allowed_foreign_rejected():
     server = probe_util.load_server()
     port = probe_util.free_port()
